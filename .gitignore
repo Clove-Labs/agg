@@ -1,0 +1,36 @@
+# env
+.env
+.env.local
+.env.*.local
+
+# Go
+/backend/bin/
+/mock-maker/bin/
+*.test
+*.out
+
+# Foundry
+/contracts/cache/
+/contracts/out/
+/contracts/broadcast/
+/contracts/lib/
+
+# Node / Next.js
+/frontend/node_modules/
+/frontend/.next/
+/frontend/out/
+/frontend/.turbo/
+*.tsbuildinfo
+
+# Editors
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log

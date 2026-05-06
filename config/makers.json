@@ -1,0 +1,8 @@
+[
+  {
+    "name": "mock",
+    "baseUrl": "http://localhost:8081",
+    "makerAddress": "0x0000000000000000000000000000000000000000",
+    "weight": 1
+  }
+]

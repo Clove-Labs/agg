@@ -1,0 +1,14 @@
+[
+  {
+    "symbol": "USDC",
+    "address": "0x0000000000000000000000000000000000000000",
+    "decimals": 6,
+    "logoUri": "https://example.com/usdc.svg"
+  },
+  {
+    "symbol": "WETH",
+    "address": "0x0000000000000000000000000000000000000000",
+    "decimals": 18,
+    "logoUri": "https://example.com/weth.svg"
+  }
+]
