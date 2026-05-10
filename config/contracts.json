@@ -1,0 +1,14 @@
+{
+  "146": {
+    "rfqSettlement": "0x0000000000000000000000000000000000000000",
+    "accountLedger": "0x0000000000000000000000000000000000000000",
+    "vault": "0x0000000000000000000000000000000000000000",
+    "comment": "Sonic mainnet — addresses TBD; CLOB has not yet shipped to mainnet"
+  },
+  "31337": {
+    "rfqSettlement": "0x3b28443D5944438c3add39Ccd2B6E4ed80891E0f",
+    "accountLedger": "0xDd3cfb316fB130DbC09A0f2091983A4C2d204dD8",
+    "vault": "0xD449B330ABDCF705F568560Baa838c4cae399C9d",
+    "comment": "Local anvil — copied from clob/contracts/deployments/local.json"
+  }
+}

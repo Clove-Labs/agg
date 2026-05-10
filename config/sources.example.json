@@ -1,0 +1,16 @@
+[
+  {
+    "name": "clob-mainnet",
+    "baseUrl": "https://api.clove.tech",
+    "marketIds": ["WETH-USDC", "WBTC-USDC", "S-USDC"],
+    "apiKeyEnv": "CLOB_API_KEY",
+    "apiSecretEnv": "CLOB_API_SECRET"
+  },
+  {
+    "name": "mock",
+    "baseUrl": "http://localhost:8081",
+    "marketIds": ["MOCK-USDC"],
+    "apiKeyEnv": "MOCK_API_KEY",
+    "apiSecretEnv": "MOCK_API_SECRET"
+  }
+]

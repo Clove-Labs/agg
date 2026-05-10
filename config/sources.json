@@ -1,0 +1,9 @@
+[
+  {
+    "name": "mock",
+    "baseUrl": "http://localhost:8081",
+    "marketIds": ["MOCK-USDC"],
+    "apiKeyEnv": "MOCK_API_KEY",
+    "apiSecretEnv": "MOCK_API_SECRET"
+  }
+]

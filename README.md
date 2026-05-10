@@ -1,29 +1,29 @@
 # agg
 
-Open-source RFQ swap aggregator on Sonic mainnet (chain id 146). Built as a reference integration for Clove's RFQ-compatible CLOB.
+Open-source RFQ swap aggregator on Sonic mainnet (chain id 146). Built as a reference integration for [Clove's CLOB](https://github.com/Clove-Labs/clob).
 
 ## What this is
 
 `agg` is a minimal, end-to-end aggregator stack:
 
-- A settlement contract that fills EIP-712 maker quotes against Permit2-authorized takers.
-- A Go backend that fans out RFQ requests to one or more makers in parallel and submits the winning trade on-chain via [txmill](https://github.com/Clove-Labs/txmill).
-- A Next.js frontend with a single swap UI.
-- A reference mock maker so the whole stack runs end-to-end without a real CLOB attached.
+- A Go backend that fans out quote requests to one or more RFQ sources in parallel and returns the best signed envelope to the frontend.
+- A Next.js frontend that lets the user approve, sign, and submit the on-chain swap themselves (the on-chain `RfqSettlement` requires `msg.sender == quote.taker` — no relayer in v1).
+- A reference mock source (`mock-maker`) so the whole stack runs end-to-end without the full CLOB attached.
 
-The maker interface (`docs/MAKER_SPEC.md`) is the integration seam: any RFQ-compatible CLOB or PMM that implements two HTTP endpoints can plug in.
+The on-chain settlement contract is the CLOB's `RfqSettlement.sol` — agg does not deploy its own. The integration surface every source must implement lives in `docs/MAKER_SPEC.md`.
 
 ## Layout
 
 ```
 agg/
-  contracts/     Foundry. Settler.sol + tests + deploy scripts.
-  backend/       Go. /quote and /swap endpoints. Module: github.com/clove-labs/agg/backend
+  backend/       Go. /quote and /quote/:id endpoints. Module: github.com/clove-labs/agg/backend
   frontend/      Next.js + wagmi/viem. Single-page swap UI.
   mock-maker/    Go. Reference impl of MAKER_SPEC. Module: github.com/clove-labs/agg/mock-maker
-  docs/          ARCHITECTURE.md, MAKER_SPEC.md, RUNBOOK.md
-  config/        tokens.json, makers.json
+  docs/          ARCHITECTURE.md, MAKER_SPEC.md
+  config/        tokens.json, sources.json, contracts.json
 ```
+
+(No `contracts/` directory — agg consumes the CLOB's deployed `RfqSettlement` instead of shipping its own.)
 
 ## Quickstart
 
@@ -31,7 +31,7 @@ Not implemented yet — track progress in the issues. Once landed, `make e2e` fr
 
 ## Status
 
-Planning phase. The 18 open issues describe the work in dependency order. Other agents pick them up.
+Planning phase. The open issues describe the work in dependency order. Other agents pick them up.
 
 ## License
 
