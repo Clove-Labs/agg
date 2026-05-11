@@ -10,6 +10,8 @@ import (
 	"time"
 
 	"github.com/clove-labs/agg/backend/internal/config"
+	"github.com/clove-labs/agg/backend/internal/fanout"
+	"github.com/clove-labs/agg/backend/internal/quotecache"
 	"github.com/clove-labs/agg/backend/internal/registry"
 	"github.com/labstack/echo/v4"
 	"github.com/labstack/echo/v4/middleware"
@@ -17,14 +19,15 @@ import (
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 )
 
-// Server bundles the Echo instance with the source registry for readiness
-// probing. #11 will attach the cache + ranker; the skeleton keeps the
-// surface minimal.
+// Server bundles the Echo instance with the source registry. #11 attaches
+// the quote cache + fanout metrics; #13 reuses them.
 type Server struct {
-	echo     *echo.Echo
-	cfg      *config.Config
-	logger   *slog.Logger
-	registry *registry.Registry
+	echo          *echo.Echo
+	cfg           *config.Config
+	logger        *slog.Logger
+	registry      *registry.Registry
+	cache         *quotecache.Cache // wired by MountQuoteEndpoints (#11)
+	fanoutMetrics fanout.Metrics    // wired by MountQuoteEndpoints (#11)
 }
 
 // New builds an Echo with structured logging, recovery, request IDs, and the

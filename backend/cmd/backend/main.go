@@ -13,6 +13,8 @@ import (
 	"github.com/clove-labs/agg/backend/internal/config"
 	"github.com/clove-labs/agg/backend/internal/registry"
 	"github.com/clove-labs/agg/backend/internal/server"
+	"github.com/clove-labs/agg/backend/internal/fanout"
+	"github.com/clove-labs/agg/backend/internal/quotecache"
 	"github.com/clove-labs/agg/backend/internal/source/sourcehttp"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/collectors"
@@ -55,8 +57,12 @@ func main() {
 		}
 	}
 
+	cache := quotecache.New()
+	fanMetrics := fanout.NewPromMetrics(promReg)
+
 	srv := server.New(cfg, reg, logger)
 	srv.MountMetrics(promReg)
+	srv.MountQuoteEndpoints(cache, fanMetrics)
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
