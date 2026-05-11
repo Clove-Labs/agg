@@ -40,6 +40,12 @@ type Builder struct {
 	// rng is the source for reservationId/orderId entropy. Production wires
 	// crypto/rand; tests pass deterministic readers.
 	rng func() ([32]byte, error)
+	// existsCheck (optional) is the store's sanity hook from #8 — when set,
+	// BuildQuote re-derives the quoteId if it collides with an already-issued
+	// one. Collision is essentially impossible given the nonce + ts_nanos
+	// seed, but a restart that re-zeros the in-memory nonce could in theory
+	// hit a pre-existing entry.
+	existsCheck func(common.Hash) bool
 }
 
 // NewBuilder constructs a builder. `operator` is the address whose private
@@ -60,6 +66,11 @@ func NewBuilder(operator common.Address, curves *CurveSet, cfg BuilderConfig) *B
 
 // Operator returns the address the builder bakes into slices + quoteId.
 func (b *Builder) Operator() common.Address { return b.operator }
+
+// SetExistsCheck wires the store's lookup so BuildQuote refuses to reuse a
+// quoteId already in state. Pass nil to disable. Safe to call before serving
+// traffic; not safe to swap concurrently.
+func (b *Builder) SetExistsCheck(fn func(common.Hash) bool) { b.existsCheck = fn }
 
 // BuildQuote computes a (Quote, []Slice) pair for `req`. Returns:
 //   - ErrUnsupportedMarket if the marketId is not in the curves config,
@@ -111,8 +122,22 @@ func (b *Builder) BuildQuote(req Request) (*Quote, []Slice, error) {
 	}
 
 	nowNs := b.now()
-	nonce := b.nonce.Add(1)
-	quoteID := deriveQuoteID(b.operator, nonce, nowNs)
+	var quoteID common.Hash
+	for attempts := 0; attempts < 5; attempts++ {
+		nonce := b.nonce.Add(1)
+		quoteID = deriveQuoteID(b.operator, nonce, nowNs)
+		if b.existsCheck == nil || !b.existsCheck(quoteID) {
+			break
+		}
+		// Collision on a restart-zeroed nonce. Loop with a fresh nonce; we
+		// also re-read the clock so the second hash differs even if attempts
+		// > 1 land in the same nanosecond.
+		nowNs = b.now()
+		quoteID = common.Hash{}
+	}
+	if (quoteID == common.Hash{}) {
+		return nil, nil, fmt.Errorf("quoteId collision after 5 attempts")
+	}
 	expiry := uint64(nowNs/1e9) + b.cfg.TTLSeconds
 
 	q := &Quote{
