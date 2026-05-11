@@ -1,9 +1,10 @@
 // Package config loads mock-maker configuration from environment variables.
 //
-// The skeleton (#5) wires up env-var resolution; later issues fill in semantic
-// validation (#6 parses the curves file, #7 uses the operator key for signing,
-// #8 uses the state file). Defaults and env-var names are authoritative — they
-// appear verbatim in `docs/MAKER_SPEC.md` and the issue acceptance criteria.
+// The skeleton (#5) wired env-var resolution + operator-key decoding. #6 adds
+// the builder tuning knobs (fee bps, TTL, slippage cap). Later issues still
+// own their own state: #7 uses the operator key for signing, #8 uses the
+// state file. Defaults and env-var names are authoritative — they appear
+// verbatim in docs/MAKER_SPEC.md and the issue acceptance criteria.
 package config
 
 import (
@@ -19,17 +20,23 @@ import (
 )
 
 const (
-	envHTTPAddr        = "MOCK_MAKER_HTTP_ADDR"
-	envOperatorKey     = "MOCK_MAKER_OPERATOR_PRIVATE_KEY"
-	envRfqSettlement   = "MOCK_MAKER_RFQ_SETTLEMENT_ADDR"
-	envChainID         = "MOCK_MAKER_CHAIN_ID"
-	envCurvesFile      = "MOCK_MAKER_CURVES_FILE"
-	envAPIKey          = "MOCK_MAKER_API_KEY"
-	envAPISecret       = "MOCK_MAKER_API_SECRET"
-	envStateFile       = "MOCK_MAKER_STATE_FILE"
+	envHTTPAddr      = "MOCK_MAKER_HTTP_ADDR"
+	envOperatorKey   = "MOCK_MAKER_OPERATOR_PRIVATE_KEY"
+	envRfqSettlement = "MOCK_MAKER_RFQ_SETTLEMENT_ADDR"
+	envChainID       = "MOCK_MAKER_CHAIN_ID"
+	envCurvesFile    = "MOCK_MAKER_CURVES_FILE"
+	envAPIKey        = "MOCK_MAKER_API_KEY"
+	envAPISecret     = "MOCK_MAKER_API_SECRET"
+	envStateFile     = "MOCK_MAKER_STATE_FILE"
+	envFeeBps        = "MOCK_MAKER_FEE_BPS"
+	envQuoteTTLSecs  = "MOCK_MAKER_QUOTE_TTL_SECONDS"
+	envMaxSlippage   = "MOCK_MAKER_MAX_SLIPPAGE_BPS"
 
-	defaultHTTPAddr  = ":8081"
-	defaultStateFile = "./mock-maker-state.json"
+	defaultHTTPAddr       = ":8081"
+	defaultStateFile      = "./mock-maker-state.json"
+	defaultFeeBps         = uint64(5)
+	defaultQuoteTTLSecs   = uint64(8)
+	defaultMaxSlippageBps = uint64(1000)
 )
 
 // Config is the parsed, validated runtime configuration. All fields are
@@ -44,6 +51,11 @@ type Config struct {
 	APIKey            string
 	APISecret         string
 	StateFile         string
+
+	// Builder tuning (#6). All three have defaults so empty env vars Just Work.
+	FeeBps         uint64
+	QuoteTTLSecs   uint64
+	MaxSlippageBps uint64
 }
 
 // Load reads every required env var, decodes the operator key, and verifies
@@ -53,11 +65,34 @@ type Config struct {
 func Load() (*Config, error) {
 	var errs []string
 	cfg := &Config{
-		HTTPAddr:   getEnvDefault(envHTTPAddr, defaultHTTPAddr),
-		CurvesFile: os.Getenv(envCurvesFile),
-		APIKey:     os.Getenv(envAPIKey),
-		APISecret:  os.Getenv(envAPISecret),
-		StateFile:  getEnvDefault(envStateFile, defaultStateFile),
+		HTTPAddr:       getEnvDefault(envHTTPAddr, defaultHTTPAddr),
+		CurvesFile:     os.Getenv(envCurvesFile),
+		APIKey:         os.Getenv(envAPIKey),
+		APISecret:      os.Getenv(envAPISecret),
+		StateFile:      getEnvDefault(envStateFile, defaultStateFile),
+		FeeBps:         defaultFeeBps,
+		QuoteTTLSecs:   defaultQuoteTTLSecs,
+		MaxSlippageBps: defaultMaxSlippageBps,
+	}
+
+	if v, err := parseUintEnv(envFeeBps); err != nil {
+		errs = append(errs, err.Error())
+	} else if v != nil {
+		cfg.FeeBps = *v
+	}
+	if v, err := parseUintEnv(envQuoteTTLSecs); err != nil {
+		errs = append(errs, err.Error())
+	} else if v != nil {
+		if *v == 0 {
+			errs = append(errs, fmt.Sprintf("%s must be > 0", envQuoteTTLSecs))
+		} else {
+			cfg.QuoteTTLSecs = *v
+		}
+	}
+	if v, err := parseUintEnv(envMaxSlippage); err != nil {
+		errs = append(errs, err.Error())
+	} else if v != nil {
+		cfg.MaxSlippageBps = *v
 	}
 
 	chainIDStr := os.Getenv(envChainID)
@@ -123,6 +158,9 @@ func (c *Config) Redacted() map[string]any {
 		"stateFile":         c.StateFile,
 		"apiKeyLen":         len(c.APIKey),
 		"apiSecretLen":      len(c.APISecret),
+		"feeBps":            c.FeeBps,
+		"quoteTtlSecs":      c.QuoteTTLSecs,
+		"maxSlippageBps":    c.MaxSlippageBps,
 	}
 }
 
@@ -131,4 +169,18 @@ func getEnvDefault(name, fallback string) string {
 		return v
 	}
 	return fallback
+}
+
+// parseUintEnv parses an optional uint64 env var. Returns (nil, nil) if the
+// var is unset (caller keeps the default), (nil, err) on parse failure.
+func parseUintEnv(name string) (*uint64, error) {
+	s := os.Getenv(name)
+	if s == "" {
+		return nil, nil
+	}
+	v, err := strconv.ParseUint(s, 10, 64)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %v", name, err)
+	}
+	return &v, nil
 }

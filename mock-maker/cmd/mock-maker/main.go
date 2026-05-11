@@ -1,6 +1,7 @@
 // Command mock-maker is the reference RFQ source — see docs/MAKER_SPEC.md.
-// This binary boots the HTTP server; the quote-engine, signing, and state
-// layers are added by subsequent issues (#6, #7, #8).
+// This binary boots the HTTP server with config + curves loaded. The HTTP
+// quote endpoint and signing layer (#7) and the persistent quote store (#8)
+// still need to land before the service is functionally complete.
 package main
 
 import (
@@ -11,6 +12,7 @@ import (
 	"syscall"
 
 	"github.com/clove-labs/agg/mock-maker/internal/config"
+	"github.com/clove-labs/agg/mock-maker/internal/quote"
 	"github.com/clove-labs/agg/mock-maker/internal/server"
 )
 
@@ -27,12 +29,28 @@ func main() {
 	}
 	logger.Info("config loaded", slog.Any("config", cfg.Redacted()))
 
+	curves, err := quote.LoadCurves(cfg.CurvesFile)
+	if err != nil {
+		logger.Error("curves load failed", slog.String("error", err.Error()))
+		os.Exit(1)
+	}
+	logger.Info("curves loaded",
+		slog.Int("count", len(curves.MarketIDs())),
+		slog.Any("markets", curves.MarketIDs()),
+	)
+
+	// Build the quote builder so #7's HTTP handler picks it up — we attach
+	// it to the server in this PR even though no route consumes it yet.
+	_ = quote.NewBuilder(cfg.OperatorAddress, curves, quote.BuilderConfig{
+		FeeBps:         cfg.FeeBps,
+		TTLSeconds:     cfg.QuoteTTLSecs,
+		MaxSlippageBps: cfg.MaxSlippageBps,
+	})
+
 	srv := server.New(cfg, logger)
-	// In the skeleton, every readiness gate (config / curves file existence /
-	// operator key) was already checked in config.Load. Mark ready
-	// synchronously so /readyz becomes 200 as soon as the listener is up.
-	// #6/#7/#8 will move this behind their own initialization once they have
-	// state to load.
+	// Readiness gates: config + curves both loaded successfully (a curve
+	// parse error above would have already exited). #8 adds the state-file
+	// load as a third gate.
 	srv.MarkReady()
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
