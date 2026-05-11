@@ -93,3 +93,30 @@ func TestReadyzAllHealthy(t *testing.T) {
 		t.Fatalf("/readyz all healthy: code=%d body=%v", code, body)
 	}
 }
+
+// TestReadyzCustomHealthPath: the production CLOB exposes /health, not the
+// legacy /healthz. Verify the probe hits the configured path.
+func TestReadyzCustomHealthPath(t *testing.T) {
+	var sawPath string
+	healthy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		sawPath = r.URL.Path
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer healthy.Close()
+
+	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	reg := registry.New([]config.SourceConfig{{
+		Name: "clob", BaseURL: healthy.URL, HealthCheckPath: "/health",
+	}})
+	s := New(&config.Config{HTTPAddr: ":0"}, reg, logger)
+	srv := httptest.NewServer(s.Echo())
+	defer srv.Close()
+
+	code, _ := mustGet(t, srv.URL+"/readyz")
+	if code != http.StatusOK {
+		t.Fatalf("/readyz: got %d want 200", code)
+	}
+	if sawPath != "/health" {
+		t.Errorf("probe path: got %q want /health", sawPath)
+	}
+}

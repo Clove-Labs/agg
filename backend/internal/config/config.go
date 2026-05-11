@@ -56,10 +56,24 @@ type SourceConfig struct {
 	APIKeyEnv    string   `json:"apiKeyEnv"`
 	APISecretEnv string   `json:"apiSecretEnv"`
 
+	// HealthCheckPath is the source's liveness endpoint, appended to BaseURL
+	// by the /readyz probe in internal/registry. The production CLOB exposes
+	// `/health`; the mock-maker historically used `/healthz` (k8s
+	// convention). Leave empty to fall back to the legacy `/healthz`.
+	HealthCheckPath string `json:"healthCheckPath,omitempty"`
+
 	// Populated after env-var resolution. Never marshalled back out — these
 	// are read-only after Load returns.
 	APIKey    string `json:"-"`
 	APISecret string `json:"-"`
+}
+
+// HealthPath returns the configured probe path or the legacy default.
+func (s SourceConfig) HealthPath() string {
+	if s.HealthCheckPath == "" {
+		return "/healthz"
+	}
+	return s.HealthCheckPath
 }
 
 // ContractAddresses mirrors one chain id's worth of config/contracts.json.

@@ -30,6 +30,10 @@ Env vars:
 
 The backend additionally requires every env var declared in `sources.json` (`apiKeyEnv`, `apiSecretEnv` for each entry). Missing or empty secrets fail Load — the process refuses to boot.
 
+The shipped `sources.json` lists two entries: `clob-beta` (canonical RFQ source — needs `CLOB_API_KEY` + `CLOB_API_SECRET`) and `mock` (local-dev fixture — needs `MOCK_API_KEY` + `MOCK_API_SECRET`). For a CLOB-only deployment, remove the `mock` entry from `sources.json` so a missing `MOCK_API_KEY` doesn't fail boot. For a mock-only local run, remove the `clob-beta` entry.
+
+`/readyz` probes each source's `healthCheckPath` (CLOB → `/health`, mock → `/healthz` by default).
+
 ## Test
 
 ```bash
