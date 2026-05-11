@@ -11,28 +11,31 @@ import (
 )
 
 // Quote is the maker-signed quote envelope. Field order and types match the
-// on-chain RfqQuote struct from RfqSettlement.sol exactly.
+// on-chain RfqQuote struct from RfqSettlement.sol exactly. JSON tags are
+// applied so the test-vectors CLI output is lower-camel; production wire
+// shapes (handler responses, state file) use their own marshallers, so the
+// tags have no effect there.
 type Quote struct {
-	QuoteID    common.Hash
-	Taker      common.Address
-	Recipient  common.Address
-	SellToken  common.Address
-	BuyToken   common.Address
-	SellAmount *big.Int
-	BuyAmount  *big.Int
-	FeeAmount  *big.Int
-	Expiry     uint64
+	QuoteID    common.Hash    `json:"quoteId"`
+	Taker      common.Address `json:"taker"`
+	Recipient  common.Address `json:"recipient"`
+	SellToken  common.Address `json:"sellToken"`
+	BuyToken   common.Address `json:"buyToken"`
+	SellAmount *big.Int       `json:"sellAmount"`
+	BuyAmount  *big.Int       `json:"buyAmount"`
+	FeeAmount  *big.Int       `json:"feeAmount"`
+	Expiry     uint64         `json:"expiry"`
 }
 
 // Slice is one per-maker piece of a multi-maker fill. The mock emits exactly
 // one slice per quote (synthetic depth, no real makers).
 type Slice struct {
-	ReservationID    common.Hash
-	OrderID          common.Hash
-	Maker            common.Address
-	ProceedsReceiver common.Address
-	InputAmount      *big.Int
-	OutputAmount     *big.Int
+	ReservationID    common.Hash    `json:"reservationId"`
+	OrderID          common.Hash    `json:"orderId"`
+	Maker            common.Address `json:"maker"`
+	ProceedsReceiver common.Address `json:"proceedsReceiver"`
+	InputAmount      *big.Int       `json:"inputAmount"`
+	OutputAmount     *big.Int       `json:"outputAmount"`
 }
 
 // Side is the taker-perspective direction. Always interpreted against the

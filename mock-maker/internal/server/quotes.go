@@ -11,16 +11,9 @@ import (
 	"github.com/labstack/echo/v4"
 )
 
-// MountQuotes attaches the status-lookup handler. #7 will add
-// `POST /v1/quotes/request` from here. Must be called after SetEIP712Domain
-// so the response carries a populated domain.
-func (s *Server) MountQuotes(store *state.Store) {
-	s.store = store
-	s.echo.GET("/v1/rfq/quotes/:quoteId", s.handleGetQuote)
-}
-
 // handleGetQuote returns the persisted envelope + status per MAKER_SPEC.md
-// § "GET /v1/quotes/:quoteId". Returns 404 NOT_FOUND if the id is unknown.
+// § "GET /v1/rfq/quotes/:quoteId". Returns 404 NOT_FOUND if the id is
+// unknown. Registered by MountAPI (#7) under the auth-protected group.
 func (s *Server) handleGetQuote(c echo.Context) error {
 	idStr := c.Param("quoteId")
 	if len(idStr) == 0 {

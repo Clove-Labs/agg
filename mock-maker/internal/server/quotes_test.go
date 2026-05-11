@@ -26,7 +26,9 @@ func newTestServer(t *testing.T) (*httptest.Server, *state.Store) {
 	}
 	srv := New(&config.Config{HTTPAddr: ":0"}, logger)
 	srv.SetEIP712Domain(146, common.HexToAddress("0x3b28443D5944438c3add39Ccd2B6E4ed80891E0f"))
-	srv.MountQuotes(store)
+	// No auth middleware in these GET tests — auth-protected variants live
+	// in handlers_test.go.
+	srv.MountAPI(store, nil, nil, nil)
 	return httptest.NewServer(srv.Echo()), store
 }
 

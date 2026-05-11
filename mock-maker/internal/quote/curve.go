@@ -96,6 +96,18 @@ func (cs *CurveSet) Lookup(marketID string) (*Curve, bool) {
 	return c, ok
 }
 
+// NewCurveSetForTest builds a CurveSet from preconstructed curves, skipping
+// the file-parse path. Reserved for tests in adjacent packages; production
+// callers should use LoadCurves.
+func NewCurveSetForTest(curves []*Curve) *CurveSet {
+	cs := &CurveSet{byMarket: make(map[string]*Curve, len(curves))}
+	for _, c := range curves {
+		cs.byMarket[c.MarketID] = c
+		cs.ordered = append(cs.ordered, c.MarketID)
+	}
+	return cs
+}
+
 // MarketIDs returns every loaded marketId in file order.
 func (cs *CurveSet) MarketIDs() []string {
 	out := make([]string, len(cs.ordered))
