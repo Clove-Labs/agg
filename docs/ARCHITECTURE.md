@@ -183,11 +183,12 @@ Consumed by frontend (token select, decimals) and backend (logging, validation).
 ```json
 [
   {
-    "name": "clob-mainnet",
-    "baseUrl": "https://api.clove.tech",
-    "marketIds": ["WETH-USDC", "WBTC-USDC"],
+    "name": "clob-beta",
+    "baseUrl": "https://system-us-east-2.apisrv.beta.api.clove.trade",
+    "marketIds": ["WETH-USDC"],
     "apiKeyEnv": "CLOB_API_KEY",
-    "apiSecretEnv": "CLOB_API_SECRET"
+    "apiSecretEnv": "CLOB_API_SECRET",
+    "healthCheckPath": "/health"
   },
   {
     "name": "mock",
@@ -198,6 +199,8 @@ Consumed by frontend (token select, decimals) and backend (logging, validation).
   }
 ]
 ```
+
+`clob-beta` is the canonical RFQ source — the production CLOB gateway documented in the CLOVE RFQ market maker guide. `mock` is a local-dev fixture (the `mock-maker` binary in this repo). Both speak the same wire shape; the only differences are the health-probe path (CLOB exposes `/health`, mock uses the legacy `/healthz` default) and the supported markets each advertises. New markets the CLOB ships need to be added to the `marketIds` array here; agg short-circuits any market not advertised.
 
 ### `config/contracts.json`
 

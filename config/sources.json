@@ -1,5 +1,13 @@
 [
   {
+    "name": "clob-beta",
+    "baseUrl": "https://system-us-east-2.apisrv.beta.api.clove.trade",
+    "marketIds": ["WETH-USDC"],
+    "apiKeyEnv": "CLOB_API_KEY",
+    "apiSecretEnv": "CLOB_API_SECRET",
+    "healthCheckPath": "/health"
+  },
+  {
     "name": "mock",
     "baseUrl": "http://localhost:8081",
     "marketIds": ["MOCK-USDC"],

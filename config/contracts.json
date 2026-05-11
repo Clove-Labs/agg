@@ -3,7 +3,7 @@
     "rfqSettlement": "0x0000000000000000000000000000000000000000",
     "accountLedger": "0x0000000000000000000000000000000000000000",
     "vault": "0x0000000000000000000000000000000000000000",
-    "comment": "Sonic mainnet — addresses TBD; CLOB has not yet shipped to mainnet"
+    "comment": "Sonic mainnet — fill from GET https://system-us-east-2.apisrv.beta.api.clove.trade/v1/contracts (auth required) before going live; the on-chain settlement reverts until rfqSettlement is the real address"
   },
   "31337": {
     "rfqSettlement": "0x3b28443D5944438c3add39Ccd2B6E4ed80891E0f",

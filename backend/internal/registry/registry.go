@@ -85,15 +85,15 @@ func (r *Registry) Client(name string) (source.Source, bool) {
 	return c, ok
 }
 
-// ProbeHealth pings `GET {baseUrl}/healthz` for every configured source.
-// Returns a map of name → error (nil error means the source's healthz
-// returned 2xx within the probe timeout). /readyz uses this to gate
-// readiness — see internal/server.
+// ProbeHealth pings each source's configured health path for every configured
+// source. Returns a map of name → error (nil error means the probe returned
+// 2xx within the probe timeout). /readyz uses this to gate readiness — see
+// internal/server.
 func (r *Registry) ProbeHealth(ctx context.Context) map[string]error {
 	out := make(map[string]error, len(r.ordered))
 	for _, name := range r.ordered {
 		s := r.byName[name]
-		req, err := http.NewRequestWithContext(ctx, http.MethodGet, s.BaseURL+"/healthz", nil)
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, s.BaseURL+s.HealthPath(), nil)
 		if err != nil {
 			out[name] = err
 			continue
