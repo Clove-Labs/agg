@@ -26,11 +26,19 @@ The taker holds a standing ERC-20 approval to `RfqSettlement` for each `sellToke
 
 Base URL is configured per-source in `config/sources.json`. All requests/responses are JSON. All addresses are 0x-prefixed checksummed hex. **All `uint256`/`uint64` amounts are decimal strings of the integer base-unit value** — JSON cannot natively encode `bigint`, so the wire shape mirrors `RfqSignedEnvelopeWire` in `clob/packages/types/src/types/rfq.ts`.
 
-### `POST /v1/quotes/request`
+### `POST /v1/rfq/quotes/request`
 
 Binding signed quote.
 
-**Auth:** API-key + permission. The CLOB requires `auth("apiKey")` + `requirePermission("trade")` + per-key rate limit. Sources MUST implement an equivalent — agg sends the API key in whatever header the source defines (CLOB uses HMAC-signed requests; details in `clob/apps/api-gateway/src/middleware/auth.middleware.ts`).
+**Auth:** API-key + HMAC. The CLOB's wire scheme is documented in the CLOVE RFQ market maker guide. Sources MUST implement the same headers:
+
+- `X-API-Key` — public key id
+- `X-Timestamp` — milliseconds since the unix epoch
+- `X-Signature` — `hex(hmac_sha256(secretHash, payload))` where
+  - `secretHash = sha256(plaintextSecret)`
+  - `payload    = timestamp + METHOD + path + body`
+
+Path is the URL path without the query string (e.g. `/v1/rfq/quotes/request`). Body is the raw request body string; empty for GET. Servers MUST reject requests whose timestamp drifts more than ±60s from server clock. agg's HTTP source client (#10) emits these headers; the mock-maker's HMAC middleware verifies them.
 
 **Request body** (`RfqQuoteRequestWire`):
 
@@ -128,9 +136,9 @@ agg treats any non-200 as "no quote from this source" and falls through to the n
 
 **Latency budget:** agg's hard deadline per source is 2s (matching the CLOB gateway's own NATS RPC budget). Late responses are dropped.
 
-### `GET /v1/quotes/:quoteId`
+### `GET /v1/rfq/quotes/:quoteId`
 
-Lookup the persisted state of a previously-issued quote.
+Lookup the persisted state of a previously-issued quote. Same `X-API-Key` / `X-Timestamp` / `X-Signature` auth as the POST.
 
 **Path params:** `quoteId` — the bytes32 hex string from the original envelope.
 
@@ -142,7 +150,7 @@ Lookup the persisted state of a previously-issued quote.
   "data": {
     "quoteId": "0x...",
     "marketId": "WETH-USDC",
-    "status": "issued | consumed | expired",
+    "status": "pending | consumed | expired",
     "takerWallet": "0x...",
     "recipient": "0x...",
     "sellToken": "0x...",
@@ -166,7 +174,7 @@ agg uses this for status polling after the user submits the on-chain tx. Sources
 
 ### Indicative depth (orderbook reads)
 
-Out of scope for this spec. agg does NOT read source orderbooks for indicative pricing in v1 — it just calls `/v1/quotes/request` directly and uses the returned `buyAmount` as the live price. Sources can additionally expose an orderbook REST/WS (the CLOB does, at `GET /v1/orderbook/:marketId`), but agg is not required to consume it.
+Out of scope for this spec. agg does NOT read source orderbooks for indicative pricing in v1 — it just calls `/v1/rfq/quotes/request` directly and uses the returned `buyAmount` as the live price. Sources can additionally expose an orderbook REST/WS (the CLOB does, at `GET /v1/orderbook/:marketId`), but agg is not required to consume it.
 
 ---
 
@@ -327,7 +335,7 @@ Sources SHOULD rate-limit per `apiKey`. Return `RATE_LIMITED` (HTTP 429) with a 
 
 ### Authentication
 
-API key + HMAC. The CLOB's pattern: requests carry `X-CLOVE-KEY: <apiKey>` and `X-CLOVE-SIG: <hmac-sha256(secret, timestamp + method + path + body)>` plus `X-CLOVE-TS: <timestamp>`. New sources can adopt the same scheme; agg treats the auth headers opaquely as configured per-source.
+API key + HMAC. See the `POST /v1/rfq/quotes/request` section for the full scheme — three headers (`X-API-Key`, `X-Timestamp`, `X-Signature`) plus the canonical payload (`ts + METHOD + path + body`) signed with `sha256(plaintextSecret)` as the HMAC key. agg's HTTP client emits these; sources verify them. New sources MUST adopt the same scheme.
 
 ### Versioning
 

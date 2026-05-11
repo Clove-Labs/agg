@@ -11,21 +11,25 @@ import (
 	"time"
 
 	"github.com/clove-labs/agg/mock-maker/internal/config"
+	"github.com/clove-labs/agg/mock-maker/internal/quote"
 	"github.com/clove-labs/agg/mock-maker/internal/state"
 	"github.com/ethereum/go-ethereum/common"
 	"github.com/labstack/echo/v4"
 	"github.com/labstack/echo/v4/middleware"
 )
 
-// Server bundles the Echo instance with its readiness signal. Later issues
-// inject the quote store / curve loader by attaching them as readiness gates.
+// Server bundles the Echo instance with its readiness signal. Feature
+// subsystems (state store, builder, signer) are attached via MountAPI; the
+// bare server only owns config + lifecycle.
 type Server struct {
 	echo         *echo.Echo
 	cfg          *config.Config
 	logger       *slog.Logger
 	ready        atomic.Bool
-	store        *state.Store // wired by MountQuotes (#8)
-	eip712Domain domainSnap   // wired by SetEIP712Domain (#8)
+	store        *state.Store   // wired by MountAPI (#7)
+	builder      *quote.Builder // wired by MountAPI (#7)
+	signer       *quote.Signer  // wired by MountAPI (#7)
+	eip712Domain domainSnap     // wired by SetEIP712Domain (#8)
 }
 
 // domainSnap is the immutable EIP-712 domain triplet baked into every quote
