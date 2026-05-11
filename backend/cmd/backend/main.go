@@ -59,10 +59,12 @@ func main() {
 
 	cache := quotecache.New()
 	fanMetrics := fanout.NewPromMetrics(promReg)
+	statusMetrics := server.NewPromStatusMetrics(promReg)
 
 	srv := server.New(cfg, reg, logger)
 	srv.MountMetrics(promReg)
 	srv.MountQuoteEndpoints(cache, fanMetrics)
+	srv.MountStatusEndpoints(statusMetrics)
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()

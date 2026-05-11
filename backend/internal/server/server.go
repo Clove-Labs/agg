@@ -20,7 +20,7 @@ import (
 )
 
 // Server bundles the Echo instance with the source registry. #11 attaches
-// the quote cache + fanout metrics; #13 reuses them.
+// the quote cache + fanout metrics; #13 layers the status metrics.
 type Server struct {
 	echo          *echo.Echo
 	cfg           *config.Config
@@ -28,6 +28,7 @@ type Server struct {
 	registry      *registry.Registry
 	cache         *quotecache.Cache // wired by MountQuoteEndpoints (#11)
 	fanoutMetrics fanout.Metrics    // wired by MountQuoteEndpoints (#11)
+	statusMetrics StatusMetrics     // wired by MountStatusEndpoints (#13)
 }
 
 // New builds an Echo with structured logging, recovery, request IDs, and the
