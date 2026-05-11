@@ -13,6 +13,8 @@ import (
 	"github.com/clove-labs/agg/backend/internal/registry"
 	"github.com/labstack/echo/v4"
 	"github.com/labstack/echo/v4/middleware"
+	"github.com/prometheus/client_golang/prometheus"
+	"github.com/prometheus/client_golang/prometheus/promhttp"
 )
 
 // Server bundles the Echo instance with the source registry for readiness
@@ -46,6 +48,13 @@ func New(cfg *config.Config, reg *registry.Registry, logger *slog.Logger) *Serve
 
 // Echo exposes the underlying instance so #11/#13 can attach handlers.
 func (s *Server) Echo() *echo.Echo { return s.echo }
+
+// MountMetrics registers Prometheus's standard /metrics endpoint backed by
+// the given registry. Wire from main once the source metrics are
+// constructed. Safe to omit in tests.
+func (s *Server) MountMetrics(reg *prometheus.Registry) {
+	s.echo.GET("/metrics", echo.WrapHandler(promhttp.HandlerFor(reg, promhttp.HandlerOpts{})))
+}
 
 // Start blocks until the listener returns. Pair with Shutdown for graceful
 // termination.
